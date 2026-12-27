@@ -211,10 +211,12 @@ const Jamak = (() => {
     else if (/^[{[]/.test(s)) cues = whisper(s);
     else {
       const blocks = s.split(/\n[ \t]*\n+/);
-      if (/^WEBVTT(?:\s|$)/.test(s)) {
+      const vtt = /^WEBVTT(?:\s|$)/.test(s);
+      if (vtt) {
         if (blocks.shift().includes('-->')) fail('WEBVTT 헤더 뒤에 빈 줄을 넣어 주세요.');
       }
-      cues = blocks.filter(b=>!/^NOTE(?:\s|$)/.test(b)).map((b,i)=>{
+      cues = blocks.filter(b=>!/^NOTE(?:\s|$)/.test(b) &&
+        !(vtt && /^(?:STYLE|REGION)[ \t]*(?:\n|$)/.test(b) && !b.includes('-->'))).map((b,i)=>{
         const lines = b.split('\n');
         if (!lines[0].includes('-->')) lines.shift();
         const times = /^(\S+)\s+-->\s+(\S+)$/.exec((lines.shift() || '').trim());

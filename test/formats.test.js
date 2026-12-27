@@ -14,6 +14,25 @@ test('WebVTT example matches SRT cues', () => {
   assert.deepEqual(vtt, rain);
 });
 
+test('WebVTT skips STYLE and REGION metadata blocks, preserving cues', () => {
+  const vtt = [
+    'WEBVTT',
+    'STYLE\n::cue { color: white }',
+    'REGION\nid:news\nwidth:40%\nlines:3',
+    'NOTE synthetic example',
+    '00:01.000 --> 00:02.000\n안녕하세요',
+    'STYLE\n00:03.000 --> 00:04.000\n다시 만나요'
+  ].join('\n\n');
+  assert.deepEqual(J.parse(vtt), [
+    {start:1000, end:2000, text:'안녕하세요'},
+    {start:3000, end:4000, text:'다시 만나요'}
+  ]);
+});
+
+test('SRT does not silently skip WebVTT metadata', () => {
+  assert.throws(() => J.parse('STYLE\n::cue { color: white }\n\n1\n00:00:01,000 --> 00:00:02,000\n안녕하세요'), /시간과 빈 줄/);
+});
+
 test('decode UTF-8, UTF-16 and CP949 bytes', () => {
   assert.deepEqual(J.decode(Buffer.from('﻿자막', 'utf8')), {text:'자막', encoding:'UTF-8'});
   assert.deepEqual(J.decode(Buffer.from([0xFF, 0xFE, 0x90, 0xC7, 0xC9, 0xB9])), {text:'자막', encoding:'UTF-16LE'});
